@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>結構洞 Structural Hole - 完整版互動誌</title>
+    <style>
+        :root { --accent: #3498db; --bg: #050505; --text: #f0f0f0; }
+        body, html { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: "PingFang TC", sans-serif; overflow-x: hidden; }
+        
+        /* 固定背景與角色 */
+        .stage { position: fixed; top: 0; width: 100%; height: 100vh; z-index: 1; background: url('bg.png') center/cover; }
+        .stage-overlay { position: absolute; width: 100%; height: 100vh; background: rgba(0,0,0,0.75); transition: 0.8s; z-index: 2; }
+        
+        /* --- 修正後的角色定位 CSS --- */
+        .char-wrap { 
+            position: absolute; 
+            bottom: 0; 
+            width: 100%; 
+            height: 100vh;
+            z-index: 3; 
+            pointer-events: none;
+        }
+
+        .char { 
+            position: absolute;
+            bottom: 0;
+            height: 80vh;
+            opacity: 0.2; 
+            filter: brightness(0.3) grayscale(1); 
+            transition: 0.8s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+
+        /* 定位 M 在左邊 */
+        #char-m { left: -5%; }
+
+        /* 定位 K 在右邊 */
+        #char-k { right: -5%; }
+
+        /* 當角色說話時的狀態 */
+        .char.active { 
+            opacity: 1; 
+            filter: brightness(1) grayscale(0); 
+            transform: scale(1.05);
+            z-index: 5;
+        }
+
+        /* 旁白模式時兩人都變暗 */
+        .narrator-mode .char { 
+            opacity: 0.1; 
+            filter: brightness(0.2) grayscale(1); 
+        }
+        .narrator-mode .stage-overlay { background: rgba(0,0,0,0.3); }
+
+        /* 文字內容層 */
+        .story { position: relative; z-index: 10; }
+        .scene { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 10vh 10%; box-sizing: border-box; }
+        .msg { background: rgba(0,0,0,0.88); padding: 40px; border-left: 6px solid var(--accent); max-width: 700px; line-height: 2.2; font-size: 1.2rem; box-shadow: 0 25px 60px rgba(0,0,0,0.7); pointer-events: auto; }
+        .msg em { color: #aaa; font-style: normal; font-size: 0.9rem; display: block; margin-bottom: 15px; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* 資訊卡片 */
+        .info-card { position: fixed; right: -380px; top: 15%; width: 300px; background: #151515; border: 1px solid #333; padding: 25px; z-index: 100; transition: 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .info-card.show { right: 40px; }
+        .tag { background: var(--accent); color: #fff; padding: 3px 10px; font-size: 0.75rem; display: inline-block; margin-bottom: 12px; }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        /* 進入按鈕樣式 */
+        #start-btn { margin-top: 40px; padding: 12px 35px; background: var(--accent); color: white; border: none; cursor: pointer; font-size: 1.1rem; letter-spacing: 2px; transition: 0.3s; }
+        #start-btn:hover { background: #2980b9; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+    <audio id="bgm" src="music.mp3" loop></audio>
+
+    <div id="main-stage" class="stage">
+        <div class="stage-overlay"></div>
+        <div class="char-wrap">
+            <img src="m.png" id="char-m" class="char">
+            <img src="k.png" id="char-k" class="char">
+        </div>
+    </div>
+
+    <main class="story">
+       <section class="scene" data-speaker="none">
+            <div class="msg" style="text-align: center; border-left: none; border-bottom: 6px solid var(--accent); padding-bottom: 40px;">
+                <h1 style="font-size: 3.5rem; margin-bottom: 10px; letter-spacing: 8px;">結構洞</h1>
+                <p style="letter-spacing: 4px; color: var(--accent); font-weight: bold;">Vol.01 創刊號</p>
+                <div style="margin-top: 30px; font-size: 1.1rem; opacity: 0.8; line-height: 1.6;">
+                    <p>專題：從介面演進看權力結構的翻轉</p>
+                    <p>—— 從 CLI 到 AI 的敘事思辨 ——</p>
+                </div>
+                <button id="start-btn">點擊進入閱讀 (啟動音樂)</button>
+                <p id="scroll-hint" style="margin-top: 20px; font-size: 0.9rem; color: #888; animation: pulse 2s infinite; display: none;">向下捲動開始閱讀</p>
+            </div>
+        </section>  
+       
+        <section class="scene" data-speaker="none">
+            <div class="msg">
+                <em>NARRATIVE</em>
+                <p>一個下著雨的深夜。空氣中瀰漫著一種潮濕的、像是舊書店木頭書架散發出的氣味。</p>
+                <p>音響裡緩緩流淌著徹特·貝克 (Chet Baker)那略顯慵懶的小號聲，與窗外規律的雨滴擊打聲重疊在一起，形成了一種奇異的和聲。</p>
+                <p>M坐在沙發上，手裡握著一杯加了過多冰塊的威士忌，看著K坐在桌前。</p>
+                <p>K的筆電螢幕在黑暗中投射出幽幽的藍光，那是典型的、讓人感到有些疏離的開發介面。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>「你還在弄那個『結構洞』雜誌的稿子？」M喝了一口酒問道。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「嗯。」K淡淡地回應。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M輕輕晃了下酒杯，冰塊撞擊在杯壁上發出清脆的響聲。「從什麼CLI到GUI，再到AI？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>K沒回頭，「差不多。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M笑了一下說，「聽起來像是………科技歷史課本。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>K停下正在打字的手，轉頭挑眉答道：「可以這麼理解。你要過來看嗎？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="none">
+            <div class="msg">
+                <em>NARRATIVE</em>
+                <p>M放下手上的酒杯，走過去。全黑的螢幕，搭配上一行行跳動的白字。M愣了一下問道，「這什麼？」</p>
+                <img src="cli.gif" alt="CLI 介面" style="width: 100%; max-height: 280px; object-fit: cover; margin-top: 15px; border: 1px solid #444; border-radius: 4px; box-shadow: 0 5px 15px rgba(0,0,0,0.6); opacity: 0.9;">
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-info="CLI (Command Line Interface) 是1970年代前與電腦溝通的唯一方式，完全依賴文字指令。">
+            <div class="msg">
+                <em>K</em>
+                <p>「CLI。」</p>
+                <p>「你現在還在用這個？」M驚訝。</p>
+                <p>「嗯。」K點點頭。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M皺眉。「為什麼不用正常的？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-info="CLI 在 1970 年代是主流，直到圖形介面出現。">
+            <div class="msg">
+                <em>K</em>
+                <p>K笑了一下。「這就是早期的正常。這叫CLI，在1970年代人類就是這樣跟機器溝通的，但只有工程師跟研究員會使用。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-img-m="m_curious.png">
+            <div class="msg">
+                <em>M</em>
+                <p>M沒有馬上理解，打趣的說：「這根本就是舊時代遺留下來的產物了吧………」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="none">
+            <div class="msg">
+                <em>NARRATIVE</em>
+                <p>K切換了個介面。畫面變了，有視窗、有圖示、有一個笨拙的滑鼠游標。</p>
+                <img src="gui.gif" alt="早期 GUI 介面" style="width: 100%; max-height: 280px; object-fit: cover; margin-top: 15px; border: 1px solid #444; border-radius: 4px; box-shadow: 0 5px 15px rgba(0,0,0,0.6); opacity: 0.9;">
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-info="Xerox PARC 研究中心發明了滑鼠、視窗等 GUI 核心技術。">
+            <div class="msg">
+                <em>K</em>
+                <p>「那這個總熟悉一點了吧？」K問。</p>
+                <p>「熟悉一點了！至少我知道哪裡可以按。」M回答。</p>
+                <p>K指著螢幕解釋道：「這些視窗、圖示、滑鼠與選單都是同一個地方做出來的。Xerox PARC。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-img-m="m_curious.png">
+            <div class="msg">
+                <em>M</em>
+                <p>M皺眉，「我記得那那間是印表機公司？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「對，這也是GUI最早的雛形。」K點頭道。他停了一下。「只是沒人知道那是未來。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-img-m="m_curious.png">
+            <div class="msg">
+                <em>M</em>
+                <p>M想了一下問道：「那電腦怎麼變成現在這個樣子的？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_confident.png" data-info="1979年 Steve Jobs 參觀全錄 PARC，見識到 GUI 後將其商品化，推出了 Macintosh。">
+            <div class="msg">
+                <em>K</em>
+                <p>「這是個很好的問題！你知道Steve Jobs吧？」</p>
+                <p>「那肯定知道啊！」M回答。</p>
+                <p>「Steve Jobs曾經去參觀Xerox PARC，那時他看到了這些東西：滑鼠、介面等，他把這些技術帶回去，做成產品。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>「他偷這個技術啊？」M驚訝的說道。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_confident.png">
+            <div class="msg">
+                <em>K</em>
+                <p>K輕輕糾正：「那是Steve Jobs 從 Xerox 那裡『借』來的靈感。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>K繼續解釋，「Apple讓東西變直覺。你看到一個資料夾，就知道可以打開；看到垃圾桶，就知道可以丟東西。不用學指令，也不用記順序。這就是圖形介面GUI的一部分。」</p>
+                <p>「但其實光靠Apple還不足以讓電腦如此普及化。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M茫然地轉過頭看了眼K，幽幽的說：「那不然呢？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>K轉頭操作螢幕，光線在他黑色的鏡框上折射出冷冽的線條。</p>
+                <p>「Apple讓電腦變直覺式使用，Microsoft讓整個世界用同一套。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「Apple在做一台很好用的電腦。Microsoft在做一套每一台電腦都可以用的系統，他們讓所有電腦，都用一樣的系統。」</p>
+                <p>「文件格式一樣，操作方式一樣，甚至你點哪裡、按哪個鍵，幾乎都一樣。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M走回沙發，盯著杯子。「聽起來很方便。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「是很方便啊，但，也代表所有人都需要會這一套。」K說完，房間彷彿被按下了靜音鍵。</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M叛逆的坐到沙發上，翹起二郎腿傲慢地問道：「那如果我不想學會怎樣？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>K語氣很平。「跟不上時代。以前是你有沒有電腦。現在是你會不會用。而且大家都在用同一套工具的時候，只有你不會。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「它讓操作變簡單了，也慢慢改變了我們對『工具』的理解。但你有沒有想過，當『會用電腦』變成一種基本能力，甚至變成一種資源的時候，我們到底是變得更自由還是被這層漂亮的皮囊給宰制了？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-img-m="m_curious.png" data-info="馬克斯·韋伯指出過度的官僚化與理性化會形成「鐵籠」，限制人的主體與自由。">
+            <div class="msg">
+                <em>M</em>
+                <p>M想起鋪天蓋地的AI資訊，焦躁感浮上來。「皮囊嗎？這說法不錯。」</p>
+                <p>他把杯子放下，「不過在那之前，這些東西也沒那麼厲害吧？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-info="早期電腦研究受冷戰政府資金支持，最初並非為大眾消費市場設計。">
+            <div class="msg">
+                <em>K</em>
+                <p>「在那之前，這些技術只是少數研究員在實驗室裡的玩具。」</p>
+                <p>「Xerox 發明了火，但Apple 教會了人類如何用這把火來烤麵包。原本需要鑽研數年的『咒語』，變成了一個人人都能操作的『按鈕』。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>「滑鼠、視窗確實很方便。但我們是不是也把理解事情本質的能力交出去了？就像馬克斯·韋伯說的『理性化鐵籠』。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_confident.png" data-info="皮耶·布迪厄 (Pierre Bourdieu) 認為文化資本決定了人在社會階層中的位置。">
+            <div class="msg">
+                <em>K</em>
+                <p>「沒錯！現在『會用電腦』是基本要求。這就像布迪厄講的『文化資本』——這些技能，變成了區分誰能留下來、誰會被淘汰的標準。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-info="數位落差指不同社經地位者在獲取資訊與科技能力上的差異。">
+            <div class="msg">
+                <em>M</em>
+                <p>M望向窗外。「這種能力的普及，反而形成了一種新的數位落差。難怪大家都這麼焦慮。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k">
+            <div class="msg">
+                <em>K</em>
+                <p>「因為沒有人想屈居人下。」</p>
+                <p>「我們是在探討，當互動方式轉變為『與AI對話』時，人類是否能從那層漂亮的皮囊中掙脫出來？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m" data-img-m="m_curious.png" data-info="NVIDIA 晶片與算力被視為 AI 時代的核心驅動力。">
+            <div class="msg">
+                <em>M</em>
+                <p>「你看黃仁勳在台上揮舞著 Blackwell 晶片，宣稱我們進入了『工業革命4.0』。我總覺得這不只是技術更新，而是一場新的殖民。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-info="賈德·戴蒙 (Jared Diamond) 著名的《槍砲、病菌與鋼鐵》探討地理因素如何決定文明興衰。">
+            <div class="msg">
+                <em>K</em>
+                <p>「殖民？你是想說AI就是現代的《槍砲、病菌與鋼鐵》？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>「差不多。現在的征服者靠的是算力與數據。擁有GPU集群的國家和企業，就像當年佔據了肥沃月彎的人們一樣，天生就掌握了改寫規則的權利。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_confident.png">
+            <div class="msg">
+                <em>K</em>
+                <p>「當工具變得太強，世界的規則就會跟著改。所以馬斯克這種人會急。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_confident.png" data-info="馬斯克的 Neuralink 公司旨在消除人機通訊的傳輸瓶頸。">
+            <div class="msg">
+                <em>K</em>
+                <p>「他在想的不是怎麼用AI，而是怎麼不要被它甩開。他覺得現在人跟機器之間太慢了。手在點，嘴在說，都太慢。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="m">
+            <div class="msg">
+                <em>M</em>
+                <p>M自嘲地笑了。「馬斯克想消除介面，黃仁勳想量產智慧。那我們中間這群人，到底算什麼？」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_relieved.png" data-info="結構洞 (Structural Hole) 在社會學中代表不同網絡間的空隙，是資訊流動與創新的關鍵。">
+            <div class="msg">
+                <em>K</em>
+                <p>「我想這就是我會把我的雜誌取名『結構洞』的原因。」</p>
+                <p>「卡在技術的『必然』和人性的『偶然』之間，讓自己還能喘口氣。AI在提醒我們：當複雜被藏到我們自己都看不懂時，我們就是被關在裡面的人。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="k" data-img-k="k_relieved.png" data-img-m="m_relieved.png">
+            <div class="msg">
+                <em>K</em>
+                <p>「也許，對話本身就是答案。當我們還能坐在這裡吵個不停時，就代表我們還沒完全掉進被算力設計好的陷阱裡。」</p>
+            </div>
+        </section>
+
+        <section class="scene" data-speaker="none">
+            <div class="msg">
+                <em>EPILOGUE</em>
+                <p>雨停了。城市還在發光。但有些地方，仍然看不見。而那些地方，也許才是還沒被決定的地方。</p>
+            </div>
+        </section>
+    </main>
+
+    <div id="info-box" class="info-card">
+        <span class="tag">DEEP DIVE 補充</span>
+        <div id="info-text" style="font-size:0.85rem; line-height:1.6; color:#ccc;"></div>
+    </div>
+
+    <script>
+        // 音樂與按鈕控制 (解決 Netlify 不自動播放的問題)
+        const startBtn = document.getElementById('start-btn');
+        const scrollHint = document.getElementById('scroll-hint');
+        const bgm = document.getElementById('bgm');
+
+        startBtn.addEventListener('click', function() {
+            bgm.play().catch(e => console.log("音訊播放被阻擋"));
+            this.style.display = 'none';
+            scrollHint.style.display = 'block';
+        });
+
+        // 核心偵測與視覺切換邏輯
+        const stage = document.getElementById('main-stage');
+        const options = { threshold: 0.6 };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    const speaker = e.target.getAttribute('data-speaker');
+                    const info = e.target.getAttribute('data-info');
+
+                    // --- 表情更換邏輯 (讀取設定的屬性，沒有則用預設圖片) ---
+                    const imgK = e.target.getAttribute('data-img-k') || 'k.png';
+                    const imgM = e.target.getAttribute('data-img-m') || 'm.png';
+                    document.getElementById('char-k').src = imgK;
+                    document.getElementById('char-m').src = imgM;
+
+                    // 視覺效果切換 (旁白模式/對話模式)
+                    if (speaker === 'none') {
+                        stage.classList.add('narrator-mode');
+                    } else {
+                        stage.classList.remove('narrator-mode');
+                    }
+
+                    // 角色亮度切換
+                    document.querySelectorAll('.char').forEach(c => c.classList.remove('active'));
+                    if(speaker === 'm') document.getElementById('char-m').classList.add('active');
+                    if(speaker === 'k') document.getElementById('char-k').classList.add('active');
+                    
+                    // 資訊卡片切換
+                    const card = document.getElementById('info-box');
+                    if(info) {
+                        document.getElementById('info-text').innerText = info;
+                        card.classList.add('show');
+                    } else { card.classList.remove('show'); }
+                }
+            });
+        }, options);
+
+        document.querySelectorAll('.scene').forEach(sec => observer.observe(sec));
+    </script>
+</body>
+</html>
